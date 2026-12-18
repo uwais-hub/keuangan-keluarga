@@ -2714,7 +2714,11 @@
           if (tFilter !== 'ALL' && t.tipe !== tFilter) return false;
           return true;
         })
-        .sort((a, b) => (a.tanggal < b.tanggal ? 1 : -1));
+        .sort((a, b) => {
+          const timeA = new Date(a.tanggal || a.timestamp || a.waktu || 0).getTime();
+          const timeB = new Date(b.tanggal || b.timestamp || b.waktu || 0).getTime();
+          return timeB - timeA;
+        })
 
       const el = document.getElementById('adminTxListContainer');
       if (list.length === 0) {
