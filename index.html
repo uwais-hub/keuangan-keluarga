@@ -1977,20 +1977,21 @@
         body.innerHTML = '<div style="padding:24px;text-align:center;color:var(--text-muted);font-size:13px;">Belum ada pengeluaran pada pos ini di bulan berjalan.</div>';
         return;
       }
-      body.innerHTML = transactions.map(t => `
+      const sorted = [...transactions].sort((a, b) => (a.tanggal < b.tanggal ? 1 : -1));
+      body.innerHTML = sorted.map(t => `
         <div class="tx-item">
           <div class="tx-left">
             <div class="tx-badge-icon out">-</div>
             <div>
               <div class="tx-title">${t.kategori}</div>
-              <div class="tx-meta">${t.tanggal} · Oleh ${t.pengguna} ${t.keterangan ? '· ' + t.keterangan : ''}</div>
+              <div class="tx-meta">${formatTanggalIndo(t.tanggal)} · Oleh ${t.pengguna} ${t.keterangan ? '· ' + t.keterangan : ''}</div>
             </div>
           </div>
           <div class="tx-amount out">-${formatRupiah(t.nominal)}</div>
         </div>
       `).join('');
     }
-
+    
     function openPosDetailModal(pos) {
       document.getElementById('detailModalTitle').textContent = 'Transaksi Pos: ' + pos;
       document.getElementById('detailModal').classList.remove('hidden');
