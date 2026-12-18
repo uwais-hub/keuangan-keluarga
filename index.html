@@ -2337,7 +2337,7 @@
       if (mode === 'tx') loadTransactions();
       else loadMonthlyHistoryList();
     }
-
+    
     function renderTransactionsFromCache() {
       const container = document.getElementById('transactionListContainer');
       const allTx = APP_STATE.cache.allTransactions;
@@ -2346,11 +2346,17 @@
       const type = document.getElementById('filterTxType').value;
       const pos = document.getElementById('filterTxPos').value;
 
-      const filtered = allTx.filter(t => {
-        if (type !== 'ALL' && t.tipe !== type) return false;
-        if (pos !== 'ALL' && t.pos !== pos) return false;
-        return true;
-      });
+      const filtered = allTx
+        .filter(t => {
+          if (type !== 'ALL' && t.tipe !== type) return false;
+          if (pos !== 'ALL' && t.pos !== pos) return false;
+          return true;
+        })
+        .sort((a, b) => {
+          const timeA = new Date(a.tanggal || a.timestamp || a.waktu || 0).getTime();
+          const timeB = new Date(b.tanggal || b.timestamp || b.waktu || 0).getTime();
+          return timeB - timeA;
+        });
 
       if (filtered.length === 0) {
         container.innerHTML = '<div style="text-align:center;padding:24px;color:var(--text-muted);font-size:13px;">Belum ada transaksi pada filter ini.</div>';
@@ -2365,7 +2371,7 @@
               <div class="tx-badge-icon ${isIn ? 'in' : 'out'}">${isIn ? '+' : '-'}</div>
               <div style="min-width:0;">
                 <div class="tx-title">${t.kategori}</div>
-                <div class="tx-meta">${t.tanggal} · ${t.pengguna} · ${t.pos}</div>
+                <div class="tx-meta">${formatTanggalIndo(t.tanggal)} · ${t.pengguna} · ${t.pos}</div>
               </div>
             </div>
             <div class="tx-amount ${isIn ? 'in' : 'out'}">${isIn ? '+' : '-'}${formatRupiah(t.nominal)}</div>
@@ -2373,7 +2379,7 @@
         `;
       }).join('');
     }
-
+    
     function loadTransactions() {
       const container = document.getElementById('transactionListContainer');
       if (Array.isArray(APP_STATE.cache.allTransactions)) {
