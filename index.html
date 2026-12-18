@@ -2708,11 +2708,13 @@
       const uFilter = document.getElementById('adminFilterUser').value;
       const tFilter = document.getElementById('adminFilterType').value;
 
-      const list = (APP_STATE.adminData.transactions || []).filter(t => {
-        if (uFilter !== 'ALL' && t.pengguna !== uFilter) return false;
-        if (tFilter !== 'ALL' && t.tipe !== tFilter) return false;
-        return true;
-      });
+      const list = (APP_STATE.adminData.transactions || [])
+        .filter(t => {
+          if (uFilter !== 'ALL' && t.pengguna !== uFilter) return false;
+          if (tFilter !== 'ALL' && t.tipe !== tFilter) return false;
+          return true;
+        })
+        .sort((a, b) => (a.tanggal < b.tanggal ? 1 : -1));
 
       const el = document.getElementById('adminTxListContainer');
       if (list.length === 0) {
@@ -2722,21 +2724,48 @@
 
       el.innerHTML = list.map(t => {
         const isIn = t.tipe === 'INCOME';
+        const safeId = String(t.id || '').replace(/'/g, "\\'");
         return `
           <div class="tx-item">
             <div class="tx-left">
               <div class="tx-badge-icon ${isIn ? 'in' : 'out'}">${isIn ? '+' : '-'}</div>
               <div>
                 <div class="tx-title">${t.kategori}</div>
-                <div class="tx-meta">${t.tanggal} · <strong>${t.pengguna}</strong> · ${t.pos}</div>
+                <div class="tx-meta">${formatTanggalIndo(t.tanggal)} · <strong>${t.pengguna}</strong> · ${t.pos}</div>
               </div>
             </div>
-            <div class="tx-amount ${isIn ? 'in' : 'out'}">${isIn ? '+' : '-'}${formatRupiah(t.nominal)}</div>
+            <div style="display:flex;align-items:center;gap:8px;">
+              <div class="tx-amount ${isIn ? 'in' : 'out'}">${isIn ? '+' : '-'}${formatRupiah(t.nominal)}</div>
+              <button type="button" onclick="deleteAdminTransaction('${safeId}', '${t.tipe}')" style="padding:5px 9px;border:none;border-radius:8px;background:var(--accent-rose-bg);color:var(--accent-rose);font-size:11px;font-weight:700;cursor:pointer;">Hapus</button>
+            </div>
           </div>
         `;
       }).join('');
     }
 
+    function deleteAdminTransaction(txId, tipe) {
+      if (APP_STATE.currentUser !== 'ADMIN') return;
+      if (!txId) return showToast('ID transaksi tidak ditemukan.', 'error');
+      if (!confirm('Hapus transaksi ini secara permanen dari Spreadsheet?')) return;
+
+      showLoader('Menghapus transaksi...');
+      apiCall('deleteTransaction', { id: txId, tipe: tipe, role: 'ADMIN' })
+        .then(res => {
+          hideLoader();
+          if (res && res.success) {
+            showToast(res.message || 'Transaksi dihapus.', 'success');
+            invalidateRamCache(false);
+            loadAdminDashboard(true);
+          } else {
+            showToast((res && res.message) || 'Gagal menghapus transaksi.', 'error');
+          }
+        })
+        .catch(err => {
+          hideLoader();
+          showToast('Error: ' + err.message, 'error');
+        });
+    }
+    
     function confirmManualCloseMonth() {
       if (!confirm('Tutup buku periode aktif sekarang? Saldo sisa bulan ini akan diarsipkan ke Riwayat & Rekap Seluruh Bulan, dan periode baru akan dimulai dari Rp0.')) return;
       showLoader('Menjalankan proses tutup buku...');
